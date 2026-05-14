@@ -1,0 +1,25 @@
+[workspace]
+members = [
+    "crates/ulori-core",
+    "crates/ulori-agent-runtime",
+    "crates/ulori-compositor",
+    "crates/ulori-file-broker",
+    "crates/ulori-net",
+    "crates/ulori-browser-engine",
+    "crates/ulori-shell",
+    "crates/ulori-gui",
+    "crates/ulori-init",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Artatura Labs"]
+repository = "https://github.com/Artatura/Ulori"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

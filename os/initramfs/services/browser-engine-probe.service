@@ -1,0 +1,5 @@
+name=browser-engine-probe
+command=/usr/bin/ulori-browser-engine probe
+restart=never
+restart_delay_ms=2000
+enabled=true

@@ -1,0 +1,5 @@
+name=network-hotplug
+command=/usr/bin/ulori-init --network-hotplug-once
+restart=always
+restart_delay_ms=6000
+enabled=true

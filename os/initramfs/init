@@ -1,0 +1,64 @@
+#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /run /state /dev/dri /dev/input /etc /var/lib/ulori /home/ulori/Documents /home/ulori/Notes /home/ulori/Downloads
+LOG=/run/input-init.log
+PLOG=/run/persistence-init.log
+echo "Ulori input init" > "$LOG"
+if [ -x /sbin/modprobe ]; then
+  while read -r module; do
+    case "$module" in ""|\#*) continue ;; esac
+    echo "modprobe $module" >> "$LOG"
+    /sbin/modprobe "$module" >> "$LOG" 2>&1
+    echo "status $?" >> "$LOG"
+  done < /etc/ulori/modules.list
+else
+  echo "missing /sbin/modprobe" >> "$LOG"
+fi
+
+echo "Ulori persistence init" > "$PLOG"
+STATE_DEV=""
+for attempt in 1 2 3 4 5; do
+  STATE_DEV="$(/bin/findfs LABEL=ULORI_STATE 2>/dev/null || true)"
+  [ -n "$STATE_DEV" ] && break
+  echo "state scan $attempt: no ULORI_STATE label yet" >> "$PLOG"
+  sleep 1
+done
+
+if [ -n "$STATE_DEV" ]; then
+  echo "state device: $STATE_DEV" >> "$PLOG"
+  if /bin/mount "$STATE_DEV" /state >> "$PLOG" 2>&1; then
+    mkdir -p /state/home/ulori/Documents /state/home/ulori/Notes /state/home/ulori/Downloads /state/var/lib/ulori /state/config
+    if [ ! -e /state/.ulori-state-version ]; then
+      echo "seeding fresh state" >> "$PLOG"
+      [ -d /home/ulori/Documents ] && /bin/cp -a /home/ulori/Documents/. /state/home/ulori/Documents/ 2>> "$PLOG" || true
+      echo "1" > /state/.ulori-state-version
+    fi
+    /bin/mount -o bind /state/home /home >> "$PLOG" 2>&1 || true
+    /bin/mount -o bind /state/var/lib/ulori /var/lib/ulori >> "$PLOG" 2>&1 || true
+    echo "persistence: active" >> "$PLOG"
+  else
+    echo "persistence: failed to mount $STATE_DEV" >> "$PLOG"
+  fi
+else
+  echo "persistence: inactive; create a writable ext4 partition or disk labeled ULORI_STATE" >> "$PLOG"
+fi
+
+mkdir -p /var/lib/ulori /home/ulori/Documents /home/ulori/Notes /home/ulori/Downloads
+/bin/cp "$LOG" /var/lib/ulori/input-init.log 2>/dev/null || true
+/bin/cp "$PLOG" /var/lib/ulori/persistence-init.log 2>/dev/null || true
+
+echo "Ulori network init" > /var/lib/ulori/network-init.log
+/bin/ip link set lo up >> /var/lib/ulori/network-init.log 2>&1 || true
+for attempt in 1 2 3 4 5; do
+  echo "network scan $attempt" >> /var/lib/ulori/network-init.log
+  for iface in $(ls /sys/class/net 2>/dev/null); do
+    [ "$iface" = "lo" ] && continue
+    echo "iface $iface" >> /var/lib/ulori/network-init.log
+    /bin/ip link set "$iface" up >> /var/lib/ulori/network-init.log 2>&1 || true
+    /bin/udhcpc -i "$iface" -s /usr/share/udhcpc/ulori.script -q -t 3 -T 3 -b >> /var/lib/ulori/network-init.log 2>&1 || true
+  done
+  [ -n "$(ls /sys/class/net 2>/dev/null)" ] && sleep 1
+done
+exec /usr/bin/ulori-init

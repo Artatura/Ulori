@@ -1,0 +1,7 @@
+name=ulori-shell-session
+command=/usr/bin/ulori-shell --audit-log /var/lib/ulori/audit.jsonl
+restart=always
+restart_delay_ms=2000
+enabled=true
+foreground=true
+missing_path=/dev/fb0

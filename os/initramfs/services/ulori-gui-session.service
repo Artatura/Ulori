@@ -1,0 +1,7 @@
+name=ulori-gui-session
+command=/usr/bin/ulori-gui
+restart=always
+restart_delay_ms=2000
+enabled=true
+foreground=true
+requires_path=/dev/fb0

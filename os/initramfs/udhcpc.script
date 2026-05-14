@@ -1,0 +1,17 @@
+#!/bin/sh
+case "$1" in
+  deconfig)
+    /bin/ip addr flush dev "$interface" 2>/dev/null || true
+    ;;
+  bound|renew)
+    /bin/ip addr flush dev "$interface" 2>/dev/null || true
+    /bin/ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}" up 2>/dev/null || true
+    if [ -n "$router" ]; then
+      /bin/ip route replace default via "$router" dev "$interface" 2>/dev/null || /bin/route add default gw "$router" dev "$interface" 2>/dev/null || true
+    fi
+    : > /etc/resolv.conf
+    for dns in $dns; do
+      echo "nameserver $dns" >> /etc/resolv.conf
+    done
+    ;;
+esac

@@ -1,0 +1,7 @@
+# Placeholder for the fuller rootfs/disk-image track.
+# Enable only after Sway/wlroots/Mesa/Wayland dependencies are staged.
+name=wayland-session
+command=/usr/bin/sway
+restart=on-failure
+restart_delay_ms=2000
+enabled=false
